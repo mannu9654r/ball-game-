@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Surprise</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500&family=Inter:wght@400&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --accent-pink: #ff5da2;
+            --card-bg: rgba(0, 0, 0, 0.4);
+            /* Transparent dark for contrast */
+            --note-pink: rgba(247, 168, 196, 0.9);
+            /* Slightly transparent note */
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background-color: transparent;
+            /* Removed solid black */
+            color: white;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* --- VIDEO BACKGROUND --- */
+        #bg-video {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            min-width: 100%;
+            min-height: 100%;
+            width: auto;
+            height: auto;
+            z-index: -2;
+            transform: translate(-50%, -50%);
+            object-fit: cover;
+            /* Filter removed to keep video bright, or kept low for text visibility */
+            filter: brightness(0.6);
+        }
+
+        .screen {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+            padding: 20px;
+            z-index: 1;
+        }
+
+        .active-screen {
+            display: block;
+            opacity: 1;
+        }
+
+        /* --- PHASE 1: LOADER --- */
+        #percentage {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: var(--accent-pink);
+            margin-bottom: 20px;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-pink);
+            transition: width 0.1s linear;
+        }
+
+        /* --- PHASE 2: VIDEO REVEAL --- */
+        .avatar-container {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            position: relative;
+            overflow: hidden;
+            border: 3px solid var(--accent-pink);
+            box-shadow: 0 0 20px rgba(255, 93, 162, 0.3);
+        }
+
+        .avatar-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: none;
+        }
+
+        .avatar-container video.active {
+            display: block;
+        }
+
+        h1 {
+            font-family: 'Fredoka', sans-serif;
+            color: var(--accent-pink);
+            font-size: 3.2rem;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- PHASE 3: JUST FOR YOU --- */
+        .reveal-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 3.5rem;
+            color: var(--accent-pink);
+            margin-top: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .reveal-item {
+            background: var(--card-bg);
+            border: 1px solid var(--accent-pink);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 25px;
+            backdrop-filter: blur(8px);
+            /* Nice glass effect over video */
+        }
+
+        /* --- PHASE 4: ENVELOPE / NOTE --- */
+        .note-card {
+            background-color: var(--note-pink);
+            color: #333;
+            border-radius: 25px;
+            padding: 40px 30px;
+            text-align: left;
+            line-height: 1.6;
+            font-size: 1.05rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            cursor: pointer;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.5s ease;
+        }
+
+        .note-card.opened {
+            display: block;
+            text-align: left;
+        }
+
+        .note-card p {
+            margin-bottom: 20px;
+            color: #444;
+            display: none;
+        }
+
+        .note-card.opened p {
+            display: block;
+        }
+
+        .envelope-content {
+            text-align: center;
+        }
+
+        .note-card.opened .envelope-content {
+            display: none;
+        }
+
+        .btn {
+            background: var(--accent-pink);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+            display: inline-block;
+            text-decoration: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-outline {
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid var(--accent-pink);
+            backdrop-filter: blur(5px);
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+        }
+
+        #music-control {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--accent-pink);
+            color: white;
+            padding: 10px;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 100;
+            display: none;
+        }
+
+
+        #instruction {
+            color: #444;
+            font-family: sans-serif;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: opacity 1s ease;
+        }
+
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+
+<body onclick="playMusic()">
+    <div id="instruction"></div>
+
+    <audio id="bgMusic" loop>
+        <source src="20260114_215956.m4a" type="audio/mp4">
+    </audio>
+
+    <video autoplay muted loop id="bg-video">
+        <source src="Pink Black Happy Valentine's Day Video.mp4" type="video/mp4">
+    </video>
+
+    <div id="phase1" class="screen active-screen">
+        <h2 style="font-weight: 500; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Measuring your cuteness...</h2>
+        <div id="percentage">0%</div>
+        <div class="progress-container">
+            <div class="progress-bar" id="bar"></div>
+        </div>
+        <p style="color: #eee; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">Calculating cuteness...</p>
+    </div>
+
+    <div id="phase2" class="screen">
+        <div class="avatar-container">
+            <video id="vid1" class="active" muted playsinline>
+                <source src="VID-20260112-WA0019.mp4" type="video/mp4">
+            </video>
+            <video id="vid2" muted playsinline>
+                <source src="VID-20260112-WA0020.mp4" type="video/mp4">
+            </video>
+            <video id="vid3" muted playsinline>
+                <source src="VID-20260112-WA0022.mp4" type="video/mp4">
+            </video>
+            <video id="vid4" muted playsinline>
+                <source src="VID-20260112-WA0021.mp4" type="video/mp4">
+            </video>
+        </div>
+        <h1>Hey Beautiful</h1>
+        <p style="text-shadow: 1px 1px 3px rgba(0,0,0,0.8);">Happy Birthday! You’re the cutest!</p>
+        <button class="btn btn-outline" onclick="nextPhase(3)">Open My Heart ❤️</button>
+    </div>
+
+    <div id="phase3" class="screen">
+        <div style="color: red; font-size: 1.5rem; filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5));">❤️</div>
+        <div class="reveal-title">Just for you</div>
+        <p style="color: #eee; margin-bottom: 30px; text-shadow: 1px 1px 2px rgba(0,0,0,0.8);">Tap each one to reveal
+        </p>
+
+        <div class="reveal-item" onclick="reveal(this, 'You look adorable')"><span>❤️</span></div>
+        <div class="reveal-item" onclick="reveal(this, 'You make me smile every day')"><span>❤️</span></div>
+        <div class="reveal-item" onclick="reveal(this, 'I am so lucky to have you')"><span>❤️</span></div>
+        <div class="reveal-item" onclick="reveal(this, 'You are my favorite person')"><span>❤️</span></div>
+        <div class="reveal-item" onclick="reveal(this, 'I love you more than words!')"><span>❤️</span></div>
+
+        <button class="btn" onclick="nextPhase(4)">See more →</button>
+    </div>
+
+    <div id="phase4" class="screen">
+        <h1 style="margin-bottom: 30px; font-family: 'Fredoka', sans-serif;">A little note for you</h1>
+
+        <div class="note-card" id="note" onclick="openNote()">
+            <div class="envelope-content">
+                <div style="font-size: 2.5rem; margin-bottom: 10px;">🎀❤️</div>
+                <div style="font-size: 1.2rem; color: #444;">Tap to open</div>
+            </div>
+            <div id="note-icon" style="font-size: 1.5rem; margin-bottom: 15px; display: none;">❤️</div>
+            <p>I just wanted to tell you something... you really are special in a way that's hard to explain.</p>
+            <p>There's a softness in the way you talk, a sweetness in the way you smile, and something genuine about you
+                that just feels good to be around.</p>
+            <p>You don't try to be anything extra, you're just you, and that's what makes you so lovely.</p>
+        </div>
+        <button class="btn btn-outline" id="restart-btn" onclick="location.reload()"
+            style="margin-top: 30px; display: none;">Restart ✨</button>
+    </div>
+
+    <script>
+        function nextPhase(phaseNum) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen'));
+            setTimeout(() => {
+                document.querySelectorAll('.screen').forEach(s => s.style.display = 'none');
+                const next = document.getElementById('phase' + phaseNum);
+                next.style.display = 'block';
+                setTimeout(() => next.classList.add('active-screen'), 50);
+                if (phaseNum === 2) {
+                    const activeVid = document.querySelector('#phase2 video.active');
+                    if (activeVid) activeVid.play();
+                }
+            }, 600);
+        }
+
+        let count = 0;
+        const loader = setInterval(() => {
+            count++;
+            document.getElementById('percentage').innerText = count + "%";
+            document.getElementById('bar').style.width = count + "%";
+            if (count >= 100) { clearInterval(loader); setTimeout(() => nextPhase(2), 1000); }
+        }, 35);
+
+        const videos = document.querySelectorAll('.avatar-container video');
+        let currentVid = 0;
+        videos.forEach(v => {
+            v.onended = () => {
+                v.classList.remove('active');
+                currentVid = (currentVid + 1) % videos.length;
+                videos[currentVid].classList.add('active');
+                videos[currentVid].play();
+            };
+        });
+
+        function reveal(el, text) {
+            el.innerHTML = `<span style="color:white; font-weight: 400;">${text}</span>`;
+            el.style.backgroundColor = "transparent";
+        }
+
+        function openNote() {
+            const note = document.getElementById('note');
+            const icon = document.getElementById('note-icon');
+            const btn = document.getElementById('restart-btn');
+            if (!note.classList.contains('opened')) {
+                note.classList.add('opened');
+                icon.style.display = 'block';
+                btn.style.display = 'inline-block';
+            }
+        }
+
+        function playMusic() {
+            const audio = document.getElementById('bgMusic');
+            const text = document.getElementById('instruction');
+
+            audio.play();
+
+            // Fade out the text so the screen is empty/black while music plays
+            text.style.opacity = '0';
+
+            // Optional: Remove the text from view after fade
+            setTimeout(() => {
+                text.style.display = 'none';
+            }, 1000);
+        }
+    </script>
+</body>
+
+</html>
